@@ -178,7 +178,18 @@ static FOLLOWING_ARG_OPTIONS : &'static [&str] =
       r"^-current_version$",
       r"^-compatibility_version$",
       r"^-dumpbase$",
-      r"^-target$"
+      r"^-target$",
+      // clang -cc1 may use all the following
+      r"^-ferror-limit$",
+      r"^-internal-externc-isystem$",
+      r"^-internal-isystem$",
+      r"^-main-file-name$",
+      r"^-mrelocation-model$",
+      r"^-pic-level$",
+      r"^-resource-dir$",
+      r"^-target-cpu$",
+      r"^-target-feature$",
+      r"^-triple$",
     ];
 
 lazy_static::lazy_static! {
@@ -271,6 +282,8 @@ static CLANG_ARGUMENT_BLACKLIST : &'static [&str] =
       r"^-MT$", // not strictly output, but fails without -M or -MM
 
       r"^-Q$",
+
+      r"^-fskip-odr-check-in-gmf$",
       ];
 
 

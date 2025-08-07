@@ -94,7 +94,7 @@ use chainsop::{ChainedOps, Executable, ExeFileSpec, OpInterface, Activation,
 use crate::bom::options::{BitcodeOptions, get_executor};
 use crate::bom::syscalls::load_syscalls;
 use crate::bom::event::RawString;
-use crate::bom::executables::{run, CLANG_LLVM};
+use crate::bom::executables::{run, CLANG_LLVM, CLANG_LLVM_CC1};
 use crate::bom::proc_read::{read_str_from,read_str_list_from,read_environment,read_cwd};
 use crate::bom::clang_support;
 
@@ -313,7 +313,13 @@ fn build_bitcode_arguments(chan : &mut mpsc::Sender<Option<Event>>,
             .push_arg("-E")
             .set_output_file(&FileArg::temp(file_ext)));
 
-    let mut bcgen_op = ops.push_op(&run(&*CLANG_LLVM, bc_opts.clang_path)
+    let clang_llvm =
+        if orig_args.iter().any(|s| s == "-cc1") {
+            &*CLANG_LLVM_CC1
+        } else {
+            &*CLANG_LLVM
+        };
+    let mut bcgen_op = ops.push_op(&run(clang_llvm, bc_opts.clang_path)
                                    .set_label("clang:emit-llvm"));
     match inp_lang {
         clang_support::Language::Cplusplus => {
@@ -370,6 +376,10 @@ fn build_bitcode_arguments(chan : &mut mpsc::Sender<Option<Event>>,
     // Next, copy over all of the flags we want to keep
     let mut it = orig_args.iter();
     while let Some(arg) = it.next() {
+        // -cc1 needs to be a head argument to clang, and should have been handled already
+        if arg.eq("-cc1") {
+            continue;
+        }
 
         // Skip any arguments explicitly blacklisted or any matching any of the
         // user-provided regexes.  Note that this is of course as unsafe as users
